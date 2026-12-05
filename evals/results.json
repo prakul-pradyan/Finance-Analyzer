@@ -1,0 +1,212 @@
+{
+  "categorization": {
+    "holdout_rows": 376,
+    "classes": [
+      "Dining",
+      "Entertainment",
+      "Groceries",
+      "Healthcare",
+      "Rent",
+      "Salary",
+      "Shopping",
+      "Subscriptions",
+      "Transportation",
+      "Utilities"
+    ],
+    "majority_baseline": {
+      "accuracy": 0.2181,
+      "macro_f1": 0.0358
+    },
+    "keyword_rules_only": {
+      "accuracy": 0.7686,
+      "macro_f1": 0.7917,
+      "coverage": 0.7766
+    },
+    "classifier_selection": {
+      "best_model": "Random Forest",
+      "comparison": {
+        "Logistic Regression": {
+          "accuracy": 0.9515151515151515,
+          "macro_f1": 0.8400149594320487
+        },
+        "Random Forest": {
+          "accuracy": 0.9878787878787879,
+          "macro_f1": 0.98656330749354
+        },
+        "XGBoost": {
+          "accuracy": 0.9454545454545454,
+          "macro_f1": 0.9473421178147816
+        }
+      }
+    },
+    "hybrid_sweep": [
+      {
+        "threshold": 0.0,
+        "label": "classifier only",
+        "accuracy": 0.9681,
+        "macro_f1": 0.9529,
+        "rows_to_llm": 0,
+        "sources": {
+          "classifier": 376
+        }
+      },
+      {
+        "threshold": 0.4,
+        "label": "hybrid (threshold 0.4)",
+        "accuracy": 0.9734,
+        "macro_f1": 0.9792,
+        "rows_to_llm": 6,
+        "sources": {
+          "classifier": 368,
+          "local": 6,
+          "classifier_low_confidence": 2
+        }
+      },
+      {
+        "threshold": 0.6,
+        "label": "hybrid (threshold 0.6)",
+        "accuracy": 0.984,
+        "macro_f1": 0.9869,
+        "rows_to_llm": 22,
+        "sources": {
+          "classifier": 347,
+          "local": 22,
+          "classifier_low_confidence": 7
+        }
+      },
+      {
+        "threshold": 0.8,
+        "label": "hybrid (threshold 0.8)",
+        "accuracy": 0.984,
+        "macro_f1": 0.9869,
+        "rows_to_llm": 63,
+        "sources": {
+          "classifier": 298,
+          "local": 63,
+          "classifier_low_confidence": 15
+        }
+      },
+      {
+        "threshold": null,
+        "label": "LLM/rules only",
+        "accuracy": 0.9787,
+        "macro_f1": 0.9712,
+        "rows_to_llm": 292,
+        "sources": {
+          "local": 292,
+          "classifier_low_confidence": 84
+        }
+      }
+    ]
+  },
+  "anomaly": {
+    "expense_rows": 1188,
+    "positives": 10,
+    "flagged": 60,
+    "precision": 0.1,
+    "recall": 0.6,
+    "pr_auc": 0.2372,
+    "random_baseline_precision": 0.0084
+  },
+  "forecast": {
+    "best_model": "Linear Regression",
+    "backtest_folds": 4,
+    "models": {
+      "Naive (last value)": {
+        "mae": 292.67,
+        "rmse": 393.83,
+        "mase": 0.737
+      },
+      "Seasonal Naive (7d)": {
+        "mae": 263.87,
+        "rmse": 391.3,
+        "mase": 0.664
+      },
+      "Linear Regression": {
+        "mae": 230.67,
+        "rmse": 346.79,
+        "mase": 0.581
+      },
+      "Random Forest": {
+        "mae": 246.27,
+        "rmse": 352.12,
+        "mase": 0.62
+      },
+      "ARIMA(2,1,2)": {
+        "mae": 239.46,
+        "rmse": 356.55,
+        "mase": 0.603
+      }
+    },
+    "nominal_coverage": 0.9,
+    "empirical_coverage": 0.883,
+    "interval_halfwidth": 413.78
+  },
+  "chat": {
+    "cases": [
+      {
+        "question": "What is my total spending?",
+        "expected_tool": "get_summary",
+        "tool_selected": [
+          "get_summary"
+        ],
+        "tool_correct": true,
+        "answer_correct": true,
+        "answer": "Across 1188 expenses you spent 145,047.88 (average 122.09). Income recorded: 44,067.06. Your largest category is Groceries."
+      },
+      {
+        "question": "How much did I spend on Dining?",
+        "expected_tool": "get_spend_by_category",
+        "tool_selected": [
+          "get_spend_by_category"
+        ],
+        "tool_correct": true,
+        "answer_correct": true,
+        "answer": "You spent 14,130.31 on Dining (294 transactions)."
+      },
+      {
+        "question": "Show my spending by month",
+        "expected_tool": "get_monthly_totals",
+        "tool_selected": [
+          "get_monthly_totals"
+        ],
+        "tool_correct": true,
+        "answer_correct": true,
+        "answer": "Monthly spending: 2025-04 8,953.56, 2025-05 13,512.10, 2025-06 10,539.38, 2025-07 14,893.73, 2025-08 16,931.89, 2025-09 11,242.67, 2025-10 11,743.66, 2025-11 14,104.00, 2025-12 11,732.63, 2026-01 10,053.10, 2026-02 10,246.14, 2026-03 10,499.00, 2026-04 596.02."
+      },
+      {
+        "question": "Which transactions look unusual?",
+        "expected_tool": "list_anomalies",
+        "tool_selected": [
+          "list_anomalies"
+        ],
+        "tool_correct": true,
+        "answer_correct": true,
+        "answer": "60 transactions were flagged as unusual. The most unusual: 2025-10-05 Monthly apartment rent 2,040.54; 2025-08-22 UNUSUAL: Water utility bill 2,196.33; 2025-05-10 Monthly apartment rent 2,059.14."
+      },
+      {
+        "question": "Forecast my spending for the next month",
+        "expected_tool": "get_forecast",
+        "tool_selected": [
+          "get_forecast"
+        ],
+        "tool_correct": true,
+        "answer_correct": true,
+        "answer": "Forecast for the next 30 days: 10,215.38 total, using Linear Regression (90% interval half-width about 413.78 per day)."
+      },
+      {
+        "question": "Find transactions for Netflix",
+        "expected_tool": "search_transactions",
+        "tool_selected": [
+          "search_transactions"
+        ],
+        "tool_correct": true,
+        "answer_correct": true,
+        "answer": "Found 7 matching transactions. Latest: 2026-03-17 Netflix monthly subscription 27.12; 2026-02-09 Netflix monthly subscription 35.42; 2026-01-15 Netflix monthly subscription 33.60."
+      }
+    ],
+    "tool_accuracy": 1.0,
+    "answer_accuracy": 1.0,
+    "ground_truth_unusual_rows": 10
+  }
+}
