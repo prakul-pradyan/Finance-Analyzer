@@ -65,7 +65,27 @@ def test_register_upload_and_use_every_tab():
             assert page.get_by_role("alert").count() == 0, f"error alert on the {tab} tab"
         page.screenshot(path=str(SHOTS / "analysis-assistant.png"), full_page=True)
 
+        # Budgets: set a limit on the overview tab and see it tracked.
+        page.get_by_role("tab", name="Overview").click()
+        page.get_by_label("Category", exact=True).fill("Dining")
+        page.get_by_label("Monthly limit").fill("500")
+        page.get_by_role("button", name="Save budget").click()
+        expect(page.locator(".budget-row", has_text="Dining")).to_be_visible(timeout=15_000)
+
+        # Exports download with the upload's name.
+        with page.expect_download() as download:
+            page.get_by_role("link", name="Export CSV").click()
+        assert download.value.suggested_filename.endswith("-transactions.csv")
+
+        # Security page offers two-factor sign-in.
+        page.get_by_role("link", name="Security").click()
+        expect(page.get_by_role("heading", name="Security", exact=True)).to_be_visible(timeout=15_000)
+        expect(page.get_by_role("button", name="Set up two-factor")).to_be_visible()
+        page.go_back()
+        expect(page.get_by_role("tab", name="Assistant")).to_be_visible(timeout=15_000)
+
         # The assistant answers a question from the uploaded data.
+        page.get_by_role("tab", name="Assistant").click()
         page.get_by_placeholder("e.g. How much did I spend on groceries?").fill("How much did I spend on dining?")
         page.get_by_role("button", name="Ask").click()
         expect(page.locator(".msg-assistant").last).to_be_visible(timeout=30_000)

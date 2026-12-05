@@ -16,7 +16,7 @@ from app.ml.pipeline import PipelineError, run_pipeline
 
 log = logging.getLogger(__name__)
 
-STORED_KINDS = ["summary", "categorization", "prediction", "anomaly", "segmentation", "data_quality"]
+STORED_KINDS = ["summary", "categorization", "prediction", "anomaly", "segmentation", "data_quality", "recurring", "drift"]
 
 
 def resilient_provider(client=None) -> ResilientProvider:

@@ -3,7 +3,7 @@ import json
 import logging
 
 import pandas as pd
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -15,12 +15,15 @@ from app.core.db import LLMCall, Transaction, Upload, User, get_db
 from app.core.ratelimit import check_rate_limit
 from app.llm.insights import build_facts, generate_insights
 from app.llm.tools import ToolKit
-from app.ml.preprocessing import validate_columns
+from app.ml.preprocessing import apply_mapping, map_columns, validate_columns
 
 router = APIRouter(prefix="/api", tags=["uploads"])
 log = logging.getLogger(__name__)
 
-RESULT_KINDS = {"summary", "categorization", "prediction", "anomaly", "segmentation", "data_quality", "meta"}
+RESULT_KINDS = {
+    "summary", "categorization", "prediction", "anomaly", "segmentation", "data_quality",
+    "recurring", "drift", "meta",
+}
 
 
 def owned_upload(db: Session, user: User, upload_id: int) -> Upload:
@@ -64,6 +67,7 @@ async def create_upload(
     request: Request,
     background: BackgroundTasks,
     file: UploadFile = File(...),
+    column_map: str | None = Form(None),
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
@@ -88,7 +92,19 @@ async def create_upload(
     if len(df) > s.max_rows:
         raise HTTPException(status_code=413, detail=f"CSV has more than {s.max_rows} rows.")
 
-    df.columns = df.columns.str.lower().str.strip()
+    overrides = None
+    if column_map:
+        try:
+            overrides = json.loads(column_map)
+            if not isinstance(overrides, dict):
+                raise ValueError
+        except ValueError:
+            raise HTTPException(status_code=400, detail="column_map must be a JSON object such as {\"date\": \"Posted\"}.")
+    try:
+        mapping = map_columns(list(df.columns), overrides)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    df = apply_mapping(df, mapping)
     try:
         validate_columns(list(df.columns))
     except ValueError as exc:

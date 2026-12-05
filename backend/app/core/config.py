@@ -43,12 +43,17 @@ class Settings:
     rate_limit_upload: int = int(os.getenv("RATE_LIMIT_UPLOAD", "20"))
     rate_limit_window_s: int = 60
 
-    # LLM: "auto" uses Claude if a key is set, otherwise the free local provider.
+    # LLM: "auto" uses Claude if a key is set, otherwise the free rules engine.
+    # Set LLM_PROVIDER=ollama to use a local model through Ollama.
     llm_provider: str = os.getenv("LLM_PROVIDER") or "auto"
     anthropic_api_key: str | None = os.getenv("ANTHROPIC_API_KEY") or None
     claude_haiku_model: str = os.getenv("CLAUDE_HAIKU_MODEL", "claude-haiku-5-5")
     claude_sonnet_model: str = os.getenv("CLAUDE_SONNET_MODEL", "claude-sonnet-5-5")
     llm_confidence_threshold: float = float(os.getenv("LLM_CONFIDENCE_THRESHOLD", "0.6"))
+
+    # Ollama (free local model). Start it with `ollama serve` and pull a model first.
+    ollama_host: str = os.getenv("OLLAMA_HOST") or "http://127.0.0.1:11434"
+    ollama_model: str = os.getenv("OLLAMA_MODEL") or "qwen2.5:3b"
 
     # MLflow
     mlflow_tracking_uri: str = os.getenv("MLFLOW_TRACKING_URI") or f"sqlite:///{DATA_DIR / 'mlflow.db'}"

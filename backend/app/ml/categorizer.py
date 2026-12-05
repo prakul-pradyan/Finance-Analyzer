@@ -16,6 +16,8 @@ import joblib
 import numpy as np
 import pandas as pd
 from scipy.sparse import hstack as sparse_hstack
+from sklearn.base import clone
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -25,6 +27,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 from xgboost import XGBClassifier
 
+from app.ml.calibration import expected_calibration_error
 from app.ml.preprocessing import TEMPORAL_FEATURES
 
 RANDOM_STATE = 42
@@ -131,6 +134,28 @@ def train_categorizer(df: pd.DataFrame) -> tuple[CategorizerBundle | None, dict]
         y_te, best_preds, labels=list(range(n_classes)),
         target_names=list(le.classes_), output_dict=True, zero_division=0,
     )
+    # Calibrate the winner's probabilities (Platt scaling, 3-fold) and keep the calibrated
+    # version only if it lowers expected calibration error on the hold-out set.
+    calibration = {"method": "none", "ece_before": None, "ece_after": None}
+    raw_conf = best_model.predict_proba(X_te).max(axis=1)
+    raw_ece = expected_calibration_error(raw_conf, best_preds == y_te)
+    calibration["ece_before"] = round(raw_ece, 4)
+    calibration["ece_after"] = round(raw_ece, 4)
+    if np.bincount(y_tr).min() >= 3:
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                calibrated = CalibratedClassifierCV(clone(best_model), method="sigmoid", cv=3)
+                calibrated.fit(X_tr, y_tr)
+            cal_proba = calibrated.predict_proba(X_te)
+            cal_ece = expected_calibration_error(cal_proba.max(axis=1), cal_proba.argmax(axis=1) == y_te)
+            calibration["ece_after"] = round(cal_ece, 4)
+            if cal_ece < raw_ece:
+                best_model = calibrated
+                calibration["method"] = "sigmoid"
+        except ValueError as exc:  # too few members for the folds; keep the raw probabilities
+            calibration["skipped"] = str(exc)
+
     bundle = CategorizerBundle(model=best_model, vectorizer=vectorizer, label_encoder=le, model_name=best_name)
     metrics = {
         "best_model": best_name,
@@ -141,6 +166,7 @@ def train_categorizer(df: pd.DataFrame) -> tuple[CategorizerBundle | None, dict]
         "per_class": {k: v for k, v in report.items() if k in le.classes_},
         "confusion_matrix": confusion_matrix(y_te, best_preds, labels=list(range(n_classes))).tolist(),
         "class_labels": list(le.classes_),
+        "calibration": calibration,
         "train_rows": int(len(y_tr)),
         "holdout_rows": int(len(y_te)),
     }

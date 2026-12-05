@@ -13,6 +13,8 @@ statsmodels==0.14.6
 shap==0.51.0
 scipy==1.17.1
 joblib==1.5.3
+reportlab==5.1.3          # PDF report export (free, open source)
+pyotp==2.12.4             # TOTP two-factor sign-in (free, open source)
 mlflow==3.18.0
 anthropic==2.17.0         # optional: only used when ANTHROPIC_API_KEY is set
 pytest==9.0.2

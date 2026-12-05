@@ -49,6 +49,58 @@ def _clean_category(value) -> str | None:
     return s or None
 
 
+# Column names that common bank exports use for each field, most specific first.
+COLUMN_ALIASES: dict[str, list[str]] = {
+    "date": ["date", "transaction date", "trans date", "posted date", "posting date", "value date",
+             "booking date", "completed date", "time"],
+    "amount": ["amount", "transaction amount", "amount (usd)", "amount usd", "amt", "value", "debit amount"],
+    "description": ["description", "memo", "details", "payee", "merchant", "narrative", "transaction description",
+                    "particulars", "name"],
+    "category": ["category", "transaction category", "type", "class"],
+}
+
+
+def map_columns(columns: list[str], overrides: dict[str, str] | None = None) -> dict[str, str]:
+    """
+    Map canonical field names (date, amount, description, category) to the file's own
+    column names. `overrides` maps canonical -> file column and wins over the aliases.
+    Raises ValueError if a required field cannot be found.
+    """
+    lookup = {c.lower().strip(): c for c in columns}
+    mapping: dict[str, str] = {}
+    for field_name, aliases in COLUMN_ALIASES.items():
+        if overrides and overrides.get(field_name):
+            wanted = overrides[field_name].lower().strip()
+            if wanted not in lookup:
+                raise ValueError(f"The mapping names column '{overrides[field_name]}' for {field_name}, but the file has no such column.")
+            mapping[field_name] = lookup[wanted]
+            continue
+        for alias in aliases:
+            if alias in lookup:
+                mapping[field_name] = lookup[alias]
+                break
+    missing = REQUIRED_COLUMNS - set(mapping)
+    if missing:
+        raise ValueError(
+            f"CSV is missing required columns: {sorted(missing)}. Name the columns date and amount, "
+            "or choose them in the column mapping."
+        )
+    return mapping
+
+
+def apply_mapping(df: pd.DataFrame, mapping: dict[str, str]) -> pd.DataFrame:
+    """Rename mapped columns to the canonical names used by the pipeline."""
+    df = df.copy()
+    df.columns = df.columns.str.lower().str.strip()
+    source_for = {src.lower().strip(): canon for canon, src in mapping.items()}
+    # Drop any column that already carries a canonical name but is not the chosen source,
+    # so the rename cannot create duplicate column names.
+    keep_sources = {src.lower().strip() for src in mapping.values()}
+    drop = [c for c in df.columns if c in COLUMN_ALIASES and c not in keep_sources]
+    df = df.drop(columns=drop)
+    return df.rename(columns={c: source_for[c] for c in df.columns if c in source_for})
+
+
 def validate_columns(columns: list[str]) -> None:
     missing = REQUIRED_COLUMNS - set(columns)
     if missing:

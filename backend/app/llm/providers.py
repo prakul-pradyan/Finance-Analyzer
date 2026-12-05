@@ -318,6 +318,142 @@ class ClaudeProvider:
         return ChatResult(answer=answer or "I could not complete that request.", tool_calls=calls, usage=usage)
 
 
+# ---------------------------------------------------------------------------
+# Ollama provider (free, local model; opt-in with LLM_PROVIDER=ollama)
+# ---------------------------------------------------------------------------
+
+def _http_post(url: str, body: dict, timeout: float) -> dict:
+    """POST JSON with the standard library, so Ollama needs no extra dependency."""
+    import urllib.error
+    import urllib.request
+
+    req = urllib.request.Request(
+        url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"Ollama returned HTTP {exc.code}: {exc.read().decode('utf-8', 'replace')[:200]}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Ollama is not reachable at {url}: {exc.reason}") from exc
+
+
+class OllamaProvider:
+    """
+    The same three operations as the Claude provider, served by a local model
+    through Ollama's HTTP API. Nothing leaves the machine and nothing is billed.
+
+    Output quality depends on the model: small instruction-tuned models handle
+    categorization and insights well; chat needs a model that supports tool
+    calling (for example qwen2.5 or llama3.1). If a model lacks tool support,
+    Ollama returns an error and ResilientProvider falls back to the rules engine.
+    """
+
+    name = "ollama"
+
+    def __init__(self, host: str, model: str, post=None, timeout: float = 120.0):
+        self.host = host.rstrip("/")
+        self.model = model
+        self.timeout = timeout
+        self._post = post or _http_post
+
+    def _chat(self, messages: list[dict], tools: list[dict] | None = None, json_mode: bool = False) -> dict:
+        body: dict[str, Any] = {
+            "model": self.model, "messages": list(messages), "stream": False,
+            "options": {"temperature": 0},
+        }
+        if tools:
+            body["tools"] = tools
+        if json_mode:
+            body["format"] = "json"
+        return self._post(f"{self.host}/api/chat", body, self.timeout)
+
+    def _usage(self, resp: dict, t0: float) -> Usage:
+        return Usage(
+            int(resp.get("prompt_eval_count") or 0), int(resp.get("eval_count") or 0),
+            int((time.perf_counter() - t0) * 1000), self.model, self.name,
+        )
+
+    def categorize(self, descriptions: list[str], categories: list[str]) -> tuple[list[tuple[str | None, float]], Usage]:
+        t0 = time.perf_counter()
+        numbered = "\n".join(f"{i}. {d}" for i, d in enumerate(descriptions))
+        prompt = (
+            "Assign each transaction description to exactly one category from this list: "
+            f"{', '.join(categories)}. If unsure, use null. Reply ONLY with JSON: "
+            '{"items": [{"index": int, "category": string|null, "confidence": float between 0 and 1}]}\n\n'
+            + numbered
+        )
+        resp = self._chat([{"role": "user", "content": prompt}], json_mode=True)
+        data = _parse_json(resp.get("message", {}).get("content", ""))
+        out: list[tuple[str | None, float]] = [(None, 0.0)] * len(descriptions)
+        for item in data.get("items", []):
+            i = item.get("index")
+            if isinstance(i, int) and 0 <= i < len(descriptions):
+                cat = item.get("category")
+                if cat in categories:
+                    try:
+                        conf = min(max(float(item.get("confidence") or 0.0), 0.0), 1.0)
+                    except (TypeError, ValueError):
+                        conf = 0.0
+                    out[i] = (cat, conf)
+        return out, self._usage(resp, t0)
+
+    def narrate(self, facts: dict) -> tuple[list[str], Usage]:
+        t0 = time.perf_counter()
+        prompt = (
+            "You write short, plain-English financial insights for one user. Use ONLY the numbers in the "
+            "JSON facts below. Do not compute new totals or invent figures. Return 3 to 5 bullet points, "
+            "one per line, starting with '- '.\n\nFacts:\n" + json.dumps(facts, default=str)
+        )
+        resp = self._chat([{"role": "user", "content": prompt}])
+        text = resp.get("message", {}).get("content", "")
+        bullets = [ln[2:].strip() for ln in text.splitlines() if ln.strip().startswith("- ")]
+        return bullets or [text.strip()], self._usage(resp, t0)
+
+    def chat(self, question: str, tools: ToolRunner) -> ChatResult:
+        t0 = time.perf_counter()
+        ollama_tools = [
+            {"type": "function", "function": {"name": s["name"], "description": s["description"],
+                                              "parameters": s["input_schema"]}}
+            for s in tools.schemas()
+        ]
+        messages: list[dict] = [
+            {"role": "system", "content": (
+                "You are a personal finance assistant. Answer the user's question using ONLY the tools provided. "
+                "Never invent amounts; if a tool returns no data, say so. Keep answers short and specific."
+            )},
+            {"role": "user", "content": question},
+        ]
+        calls: list[dict] = []
+        in_tok = out_tok = 0
+        answer = ""
+        for _ in range(5):  # tool-use round limit, same as the Claude provider
+            resp = self._chat(messages, tools=ollama_tools)
+            in_tok += int(resp.get("prompt_eval_count") or 0)
+            out_tok += int(resp.get("eval_count") or 0)
+            msg = resp.get("message", {})
+            messages.append(msg)
+            requested = msg.get("tool_calls") or []
+            if not requested:
+                answer = (msg.get("content") or "").strip()
+                break
+            for tc in requested:
+                fn = tc.get("function", {})
+                name = fn.get("name", "")
+                args = fn.get("arguments") or {}
+                if isinstance(args, str):  # some models send arguments as a JSON string
+                    try:
+                        args = json.loads(args)
+                    except json.JSONDecodeError:
+                        args = {}
+                output = tools.run(name, dict(args))
+                calls.append({"name": name, "input": dict(args), "output": output})
+                messages.append({"role": "tool", "name": name, "content": json.dumps(output, default=str)})
+        usage = Usage(in_tok, out_tok, int((time.perf_counter() - t0) * 1000), self.model, self.name)
+        return ChatResult(answer=answer or "I could not complete that request.", tool_calls=calls, usage=usage)
+
+
 class ResilientProvider:
     """
     Wraps a paid provider so an API outage degrades to the free local provider
@@ -373,6 +509,8 @@ def _parse_json(text: str) -> dict:
 def get_provider(client: Any | None = None):
     s = get_settings()
     choice = s.llm_provider.lower()
+    if choice == "ollama":
+        return OllamaProvider(s.ollama_host, s.ollama_model)
     if choice == "local" or (choice == "auto" and not s.anthropic_api_key):
         return LocalProvider()
     if choice in ("claude", "auto"):

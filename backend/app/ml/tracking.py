@@ -34,8 +34,12 @@ def _flatten(prefix: str, obj: Any, out: dict[str, float]) -> None:
             _flatten(f"{prefix}.{k}" if prefix else str(k), v, out)
 
 
+REGISTERED_MODEL = "finance-categorizer"
+CHAMPION_ALIAS = "champion"
+
+
 def log_run(upload_id: int, user_id: int, params: dict[str, Any], metrics: dict[str, Any],
-            full_result: dict[str, Any]) -> str | None:
+            full_result: dict[str, Any], model_path: str | None = None) -> str | None:
     try:
         import mlflow
         s = get_settings()
@@ -48,9 +52,56 @@ def log_run(upload_id: int, user_id: int, params: dict[str, Any], metrics: dict[
             mlflow.log_params({k: str(v)[:500] for k, v in params.items()})
             mlflow.log_metrics({k: v for k, v in flat.items() if _finite(v)})
             mlflow.log_dict(full_result, "pipeline_result.json")
+            if model_path:
+                mlflow.log_artifact(model_path, artifact_path="categorizer")
             return run.info.run_id
     except Exception as exc:  # tracking must never break the pipeline
         log.warning("MLflow tracking skipped: %s", exc)
+        return None
+
+
+def register_categorizer(run_id: str, model_path: str, macro_f1: float) -> dict[str, Any] | None:
+    """
+    Register this run's categorizer as a new version of REGISTERED_MODEL. The
+    'champion' alias moves to it only if its hold-out macro-F1 beats the current
+    champion's, so a weaker retrain never replaces a better model.
+    """
+    try:
+        import mlflow
+        from pathlib import Path as _Path
+        from mlflow import MlflowClient
+
+        mlflow.set_tracking_uri(get_settings().mlflow_tracking_uri)
+        client = MlflowClient()
+        try:
+            client.create_registered_model(REGISTERED_MODEL)
+        except Exception:  # already registered
+            pass
+        source = f"runs:/{run_id}/categorizer/{_Path(model_path).name}"
+        version = client.create_model_version(
+            REGISTERED_MODEL, source=source, run_id=run_id, tags={"macro_f1": f"{macro_f1:.4f}"},
+        )
+        champion_score = _champion_score(client)
+        is_champion = champion_score is None or macro_f1 > champion_score
+        if is_champion:
+            client.set_registered_model_alias(REGISTERED_MODEL, CHAMPION_ALIAS, version.version)
+        return {
+            "name": REGISTERED_MODEL,
+            "version": int(version.version),
+            "macro_f1": round(float(macro_f1), 4),
+            "champion": bool(is_champion),
+            "champion_macro_f1_before": None if champion_score is None else round(champion_score, 4),
+        }
+    except Exception as exc:  # registry must never break the pipeline
+        log.warning("Model registration skipped: %s", exc)
+        return None
+
+
+def _champion_score(client) -> float | None:
+    try:
+        champion = client.get_model_version_by_alias(REGISTERED_MODEL, CHAMPION_ALIAS)
+        return float(champion.tags["macro_f1"])
+    except Exception:  # no champion yet
         return None
 
 

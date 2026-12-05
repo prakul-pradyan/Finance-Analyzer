@@ -127,6 +127,39 @@ class CategoryCache(Base):
     created_at = Column(DateTime, default=utcnow)
 
 
+class Budget(Base):
+    """A monthly spending limit for one category, per user."""
+    __tablename__ = "budgets"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    category = Column(String(64), nullable=False)
+    monthly_limit = Column(Float, nullable=False)
+    created_at = Column(DateTime, default=utcnow)
+
+
+class TwoFactor(Base):
+    """TOTP secret for a user. Enabled only after the user proves the authenticator works."""
+    __tablename__ = "two_factor"
+
+    user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
+    secret = Column(String(64), nullable=False)
+    enabled = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime, default=utcnow)
+
+
+class PasswordReset(Base):
+    """One-time password reset token. Only its hash is stored."""
+    __tablename__ = "password_resets"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    token_hash = Column(String(64), unique=True, nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+    used = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime, default=utcnow)
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
 

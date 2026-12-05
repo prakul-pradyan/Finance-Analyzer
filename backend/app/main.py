@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, auth, uploads
+from app.api import admin, auth, budgets, exports, uploads
 from app.core.config import get_settings
 from app.core.db import init_db
 
@@ -52,6 +52,8 @@ async def security_headers(request: Request, call_next):
 app.include_router(auth.router)
 app.include_router(uploads.router)
 app.include_router(admin.router)
+app.include_router(exports.router)
+app.include_router(budgets.router)
 
 
 @app.get("/health")

@@ -19,10 +19,12 @@ from app.core.config import MODEL_DIR, get_settings
 from app.llm.categorize import route_categories
 from app.ml.anomaly import detect_anomalies
 from app.ml.categorizer import save_bundle, train_categorizer
+from app.ml.drift import check_drift
 from app.ml.forecasting import forecast_spending
 from app.ml.preprocessing import daily_expense_series, preprocess
+from app.ml.recurring import detect_recurring
 from app.ml.segmentation import segment_spending
-from app.ml.tracking import log_run
+from app.ml.tracking import log_run, register_categorizer
 
 
 class PipelineError(Exception):
@@ -147,6 +149,12 @@ def run_pipeline(raw: pd.DataFrame, upload_id: int, user_id: int, provider, db=N
     if not segmentation.get("available"):
         warnings.append(segmentation.get("reason", "Segmentation skipped."))
 
+    # 6. Recurring payments and drift against the bundled reference data
+    recurring = detect_recurring(df)
+    drift = check_drift(df)
+    if drift.get("status") == "significant":
+        warnings.append(drift["message"])
+
     summary = _summary(df)
 
     results: dict[str, Any] = {
@@ -155,6 +163,8 @@ def run_pipeline(raw: pd.DataFrame, upload_id: int, user_id: int, provider, db=N
         "prediction": forecast,
         "anomaly": anomaly,
         "segmentation": segmentation,
+        "recurring": recurring,
+        "drift": drift,
         "data_quality": {
             "rows_in": report.rows_in, "rows_out": report.rows_out,
             "dropped_bad_amount": report.dropped_bad_amount,
@@ -181,10 +191,16 @@ def run_pipeline(raw: pd.DataFrame, upload_id: int, user_id: int, provider, db=N
         },
         "anomaly": {"rate": anomaly.get("anomaly_rate", 0), "count": anomaly.get("total_anomalies", 0)},
         "segmentation": {"silhouette": segmentation.get("silhouette_score", 0)},
+        "drift": {"psi": drift.get("psi")},
+        "recurring": {"count": recurring.get("count", 0), "monthly_total": recurring.get("monthly_total", 0)},
         "summary": {"total_spending": summary["total_spending"]},
     }
     results = to_jsonable(results)
-    run_id = log_run(upload_id, user_id, to_jsonable(params), to_jsonable(metrics), results)
+    run_id = log_run(upload_id, user_id, to_jsonable(params), to_jsonable(metrics), results, model_path=bundle_path)
+    if run_id and bundle_path:
+        results["categorization"]["registry"] = register_categorizer(
+            run_id, bundle_path, float(cat_metrics.get("holdout_macro_f1") or 0.0),
+        )
 
     return {
         "df": df,
