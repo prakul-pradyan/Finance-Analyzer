@@ -1,6 +1,6 @@
 # Evaluation report
 
-_Generated 2026-12-06 02:57 by `scripts/run_evals.py`. Dataset: `data/sample_transactions.csv` (synthetic, 1,200 rows). Results on synthetic data show that the pipeline behaves as designed; they are not a claim about real-world accuracy._
+_Generated 2026-12-06 04:07 by `scripts/run_evals.py`. Dataset: `data/sample_transactions.csv` (synthetic, 1,200 rows). Results on synthetic data show that the pipeline behaves as designed; they are not a claim about real-world accuracy._
 
 ## 1. Categorization (held-out 30% of labels)
 
@@ -8,11 +8,11 @@ Holdout rows: 376. Majority-class baseline macro-F1: **0.0358**. Keyword rules a
 
 | Configuration | Accuracy | Macro-F1 | Rows sent to LLM/rules | Sources |
 |---|---|---|---|---|
-| classifier only | 0.9681 | 0.9529 | 0 | classifier: 376 |
-| hybrid (threshold 0.4) | 0.9734 | 0.9792 | 6 | classifier: 368, local: 6, classifier_low_confidence: 2 |
-| hybrid (threshold 0.6) | 0.984 | 0.9869 | 22 | classifier: 347, local: 22, classifier_low_confidence: 7 |
-| hybrid (threshold 0.8) | 0.984 | 0.9869 | 63 | classifier: 298, local: 63, classifier_low_confidence: 15 |
-| LLM/rules only | 0.9787 | 0.9712 | 292 | local: 292, classifier_low_confidence: 84 |
+| classifier only | 0.9707 | 0.9521 | 0 | classifier: 376 |
+| hybrid (threshold 0.4) | 0.9734 | 0.9557 | 3 | classifier: 372, local: 3, classifier_low_confidence: 1 |
+| hybrid (threshold 0.6) | 0.9814 | 0.9833 | 12 | classifier: 357, local: 12, classifier_low_confidence: 7 |
+| hybrid (threshold 0.8) | 0.9867 | 0.9884 | 27 | classifier: 341, local: 27, classifier_low_confidence: 8 |
+| LLM/rules only | 0.9814 | 0.9727 | 292 | local: 292, classifier_low_confidence: 84 |
 
 Selected classifier: **Random Forest** (by holdout macro-F1).
 

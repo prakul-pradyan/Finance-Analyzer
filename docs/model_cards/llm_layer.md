@@ -6,9 +6,14 @@ Three LLM-backed features behind one provider interface:
 2. **Chat assistant** that answers questions by calling typed tools over one upload.
 3. **Insight writer** that turns computed facts into 3–5 bullet points.
 
-Two providers implement the interface:
+Three providers implement the interface:
 - **Local** (default, free): keyword rules for categories, a regex router for chat, and templates for text.
   Needs no key, so the app runs fully offline.
+- **Ollama** (free, opt-in with `LLM_PROVIDER=ollama`): an open-weight model on the user's machine through Ollama's
+  HTTP API (default `qwen2.5:3b`). Same three operations, JSON output for categorization, and tool calling for
+  chat. Covered by unit tests against a scripted fake; `scripts/check_ollama.py` runs it live. **Not run live in
+  this project** (Ollama was not installed), and output quality has not been measured, so treat its answers as
+  unverified until the check and the evaluation harness have been run against a real model.
 - **Claude** (optional): Haiku 5.5 for categorization, Sonnet 5.5 for chat and insights. Active only when
   `ANTHROPIC_API_KEY` is set. **Not exercised live in this project** (no paid key was used). Its code path
   is covered by unit tests against a scripted fake client.

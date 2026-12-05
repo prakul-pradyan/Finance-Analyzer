@@ -43,8 +43,8 @@
       {
         "threshold": 0.0,
         "label": "classifier only",
-        "accuracy": 0.9681,
-        "macro_f1": 0.9529,
+        "accuracy": 0.9707,
+        "macro_f1": 0.9521,
         "rows_to_llm": 0,
         "sources": {
           "classifier": 376
@@ -54,43 +54,43 @@
         "threshold": 0.4,
         "label": "hybrid (threshold 0.4)",
         "accuracy": 0.9734,
-        "macro_f1": 0.9792,
-        "rows_to_llm": 6,
+        "macro_f1": 0.9557,
+        "rows_to_llm": 3,
         "sources": {
-          "classifier": 368,
-          "local": 6,
-          "classifier_low_confidence": 2
+          "classifier": 372,
+          "local": 3,
+          "classifier_low_confidence": 1
         }
       },
       {
         "threshold": 0.6,
         "label": "hybrid (threshold 0.6)",
-        "accuracy": 0.984,
-        "macro_f1": 0.9869,
-        "rows_to_llm": 22,
+        "accuracy": 0.9814,
+        "macro_f1": 0.9833,
+        "rows_to_llm": 12,
         "sources": {
-          "classifier": 347,
-          "local": 22,
+          "classifier": 357,
+          "local": 12,
           "classifier_low_confidence": 7
         }
       },
       {
         "threshold": 0.8,
         "label": "hybrid (threshold 0.8)",
-        "accuracy": 0.984,
-        "macro_f1": 0.9869,
-        "rows_to_llm": 63,
+        "accuracy": 0.9867,
+        "macro_f1": 0.9884,
+        "rows_to_llm": 27,
         "sources": {
-          "classifier": 298,
-          "local": 63,
-          "classifier_low_confidence": 15
+          "classifier": 341,
+          "local": 27,
+          "classifier_low_confidence": 8
         }
       },
       {
         "threshold": null,
         "label": "LLM/rules only",
-        "accuracy": 0.9787,
-        "macro_f1": 0.9712,
+        "accuracy": 0.9814,
+        "macro_f1": 0.9727,
         "rows_to_llm": 292,
         "sources": {
           "local": 292,

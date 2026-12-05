@@ -23,10 +23,19 @@ Transaction data (amounts, dates, merchant descriptions), account credentials, a
 | Browser attacks | Strict CORS allow-list, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, CSP on API responses, `Cache-Control: no-store`. | `main.py`, `frontend/nginx.conf` |
 | Secrets in code | All secrets come from environment variables. `.env` is gitignored. | `core/config.py`, `.gitignore` |
 
+- **Two-factor sign-in (TOTP)** is optional per account. The secret is stored in its own table, is enabled only
+  after a correct code is entered, and each code is checked with a one-step time window. Turning it off needs a
+  current code. Wrong codes are audited.
+- **Password reset** issues a random 256-bit token. Only its SHA-256 hash is stored, it expires after 30 minutes,
+  and it works once. The request endpoint gives the same answer for every email, so it does not reveal which
+  accounts exist. A successful reset revokes every refresh token for the account.
+
 ## Known gaps (honest list)
 
-- **No email verification or password reset.** Anyone can register any address they can type.
-- **No MFA.**
+- **No email verification.** Anyone can register any address they can type.
+- **Password reset links are written to the server log.** This avoids a paid email service, but anyone who can read
+  the server log can take over an account that has a pending reset. Production must deliver links by email.
+- **Two-factor has no recovery codes and no admin reset.** A lost device locks the user out of turning two-factor off.
 - **Rate limiter is per process and in memory.** It resets on restart and does not span instances.
 - **Default JWT secret is for development only.** The code does not refuse to start with it. Set `JWT_SECRET` in any real deployment.
 - **Redaction is pattern-based.** It will miss some personal data, for example names inside free text.
