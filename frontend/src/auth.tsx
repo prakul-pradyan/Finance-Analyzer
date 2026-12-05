@@ -5,7 +5,7 @@ import type { User } from "./types";
 interface AuthState {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, totpCode?: string) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -24,8 +24,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    setUser(await api.post<User>("/auth/login", { email, password }));
+  const login = useCallback(async (email: string, password: string, totpCode?: string) => {
+    setUser(await api.post<User>("/auth/login", { email, password, totp_code: totpCode }));
   }, []);
 
   const register = useCallback(async (email: string, password: string) => {

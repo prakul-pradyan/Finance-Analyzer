@@ -47,10 +47,16 @@ export const api = {
   get: <T,>(path: string) => request<T>(path),
   post: <T,>(path: string, body?: unknown) =>
     request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) }),
+  put: <T,>(path: string, body: unknown) =>
+    request<T>(path, { method: "PUT", body: JSON.stringify(body) }),
   del: (path: string) => request<void>(path, { method: "DELETE" }),
-  upload: <T,>(file: File) => {
+  // columnMap names the file's own columns, for example { date: "Posted", amount: "Value" }.
+  // Empty entries are left out so the server auto-detects those fields.
+  upload: <T,>(file: File, columnMap?: Record<string, string>) => {
     const form = new FormData();
     form.append("file", file);
+    const chosen = Object.fromEntries(Object.entries(columnMap ?? {}).filter(([, v]) => v.trim() !== ""));
+    if (Object.keys(chosen).length > 0) form.append("column_map", JSON.stringify(chosen));
     return request<T>("/uploads", { method: "POST", body: form });
   },
 };

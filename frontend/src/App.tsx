@@ -1,8 +1,9 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { BrowserRouter, NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
 import { LoginPage } from "./pages/LoginPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { SecurityPage } from "./pages/SecurityPage";
 import { Button } from "./components/Button";
 
 // The analysis page pulls in the charting library, so it is loaded on demand.
@@ -19,11 +20,15 @@ function Icon({ d }: { d: string }) {
 const ICONS = {
   uploads: "M4 4h16v4H4zM4 12h16v8H4zM9 16h6",
   logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
+  security: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
 };
 
 function Sidebar() {
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
   if (!user) return null;
+  // Analyses covers the home page and every analysis page.
+  const onAnalyses = pathname === "/" || pathname.startsWith("/uploads");
   const initial = user.email.charAt(0).toUpperCase();
   return (
     <aside className="sidebar">
@@ -36,8 +41,11 @@ function Sidebar() {
       </div>
 
       <nav className="nav" aria-label="Main">
-        <NavLink to="/" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}>
+        <Link to="/" className={`nav-link${onAnalyses ? " active" : ""}`} aria-current={onAnalyses ? "page" : undefined}>
           <Icon d={ICONS.uploads} /> Analyses
+        </Link>
+        <NavLink to="/security" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}>
+          <Icon d={ICONS.security} /> Security
         </NavLink>
       </nav>
 
@@ -91,6 +99,7 @@ function AppRoutes() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/uploads/:id" element={<UploadPage />} />
+          <Route path="/security" element={<SecurityPage />} />
           <Route path="/login" element={<Navigate to="/" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -5,8 +5,12 @@ import { errorMessage } from "../auth";
 import type { UploadInfo } from "../types";
 import { Button } from "../components/Button";
 
+type MappedField = "date" | "amount" | "description";
+const FIELD_LABEL: Record<MappedField, string> = { date: "Date", amount: "Amount", description: "Description" };
+
 export function DashboardPage() {
   const [uploads, setUploads] = useState<UploadInfo[] | null>(null);
+  const [mapping, setMapping] = useState<Record<MappedField, string>>({ date: "", amount: "", description: "" });
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -37,7 +41,7 @@ export function DashboardPage() {
     setError(null);
     setUploading(true);
     try {
-      const res = await api.upload<{ upload_id: number }>(file);
+      const res = await api.upload<{ upload_id: number }>(file, mapping);
       navigate(`/uploads/${res.upload_id}`);
     } catch (err) {
       setError(errorMessage(err));
@@ -119,6 +123,24 @@ export function DashboardPage() {
           Choose file
         </label>
       </section>
+
+      <details className="mapping">
+        <summary>Column names (only if your headers are not detected)</summary>
+        <div className="mapping-grid">
+          {(Object.keys(FIELD_LABEL) as MappedField[]).map((field) => (
+            <label key={field}>
+              {FIELD_LABEL[field]} column
+              <input
+                value={mapping[field]}
+                onChange={(e) => setMapping({ ...mapping, [field]: e.target.value })}
+                placeholder="detected automatically"
+                autoComplete="off"
+              />
+            </label>
+          ))}
+        </div>
+        <p className="hint">Use the exact header from your CSV, for example “Posted Date”. Leave a field empty to auto-detect it.</p>
+      </details>
 
       {error && <div className="alert" role="alert">{error}</div>}
 

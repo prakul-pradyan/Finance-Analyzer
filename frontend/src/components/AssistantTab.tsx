@@ -1,3 +1,4 @@
+import { providerName } from "../format";
 import { useRef, useState, type FormEvent } from "react";
 import { api } from "../api";
 import { errorMessage } from "../auth";
@@ -75,7 +76,7 @@ export function AssistantTab({ uploadId }: { uploadId: number }) {
                     {Object.keys(tc.input).length > 0 && `(${JSON.stringify(tc.input)})`}
                   </code>
                 ))}
-                <span className="hint">answered by {t.provider === "claude" ? "Claude" : "local rules"}</span>
+                <span className="hint">answered by {providerName(t.provider)}</span>
               </div>
             )}
           </div>

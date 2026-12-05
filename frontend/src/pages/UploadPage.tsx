@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { errorMessage } from "../auth";
+import { providerName } from "../format";
 import { AnomaliesTab } from "../components/AnomaliesTab";
 import { AssistantTab } from "../components/AssistantTab";
 import { ForecastTab } from "../components/ForecastTab";
@@ -9,7 +10,7 @@ import { OverviewTab } from "../components/OverviewTab";
 import { SegmentsTab } from "../components/SegmentsTab";
 import { TransactionsTab } from "../components/TransactionsTab";
 import type {
-  Anomaly, Categorization, Forecast, Meta, Segmentation, Summary, UploadInfo,
+  Anomaly, Categorization, Drift, Forecast, Meta, Recurring, Segmentation, Summary, UploadInfo,
 } from "../types";
 
 type Tab = "overview" | "forecast" | "anomalies" | "segments" | "transactions" | "assistant";
@@ -29,6 +30,9 @@ export interface Analysis {
   segmentation: Segmentation;
   categorization: Categorization;
   meta: Meta;
+  // Added after the first release: older uploads do not have these, so they may be null.
+  recurring: Recurring | null;
+  drift: Drift | null;
 }
 
 export function UploadPage() {
@@ -55,15 +59,18 @@ export function UploadPage() {
         }
         if (u.status === "completed") {
           const get = <T,>(kind: string) => api.get<{ data: T }>(`/uploads/${uploadId}/results/${kind}`).then((r) => r.data);
-          const [summary, forecast, anomaly, segmentation, categorization, meta] = await Promise.all([
+          const optional = <T,>(kind: string) => get<T>(kind).catch(() => null);
+          const [summary, forecast, anomaly, segmentation, categorization, meta, recurring, drift] = await Promise.all([
             get<Summary>("summary"),
             get<Forecast>("prediction"),
             get<Anomaly>("anomaly"),
             get<Segmentation>("segmentation"),
             get<Categorization>("categorization"),
             get<Meta>("meta"),
+            optional<Recurring>("recurring"),
+            optional<Drift>("drift"),
           ]);
-          if (!cancelled) setAnalysis({ summary, forecast, anomaly, segmentation, categorization, meta });
+          if (!cancelled) setAnalysis({ summary, forecast, anomaly, segmentation, categorization, meta, recurring, drift });
         }
       } catch (err) {
         if (!cancelled) setError(errorMessage(err));
@@ -127,8 +134,12 @@ export function UploadPage() {
           <Link to="/">← Uploads</Link>
           <h1>{info.filename}</h1>
           <p className="muted small">
-            {info.num_rows.toLocaleString()} rows · categories by {analysis.categorization.provider === "claude" ? "Claude + classifier" : "classifier + local rules"}
+            {info.num_rows.toLocaleString()} rows · categories by {analysis.categorization.provider === "local" ? "classifier + local rules" : `classifier + ${providerName(analysis.categorization.provider)}`}
           </p>
+        </div>
+        <div className="row">
+          <a className="btn btn-secondary btn-sm" href={`/api/uploads/${uploadId}/export.csv`} download>Export CSV</a>
+          <a className="btn btn-secondary btn-sm" href={`/api/uploads/${uploadId}/report.pdf`} download>Export PDF</a>
         </div>
       </div>
 

@@ -106,6 +106,37 @@ export interface Categorization {
   skipped?: string;
 }
 
+export interface RecurringItem {
+  merchant: string;
+  cadence: "weekly" | "monthly" | "yearly";
+  occurrences: number;
+  regularity: number;
+  typical_amount: number;
+  amount_type: "fixed" | "variable";
+  monthly_cost: number;
+  last_charged: string;
+  next_expected: string;
+}
+
+export interface Recurring {
+  available: boolean;
+  reason?: string;
+  items: RecurringItem[];
+  monthly_total: number;
+  count?: number;
+}
+
+export interface Drift {
+  available: boolean;
+  reason?: string;
+  feature?: string;
+  psi?: number;
+  status?: "stable" | "moderate" | "significant";
+  reference_rows?: number;
+  upload_rows?: number;
+  message?: string | null;
+}
+
 export interface Meta {
   warnings: string[];
   llm_fallbacks: number;

@@ -13,6 +13,16 @@ export const sourceLabel: Record<string, string> = {
   classifier: "ML classifier",
   local: "Local rules",
   claude: "Claude",
+  ollama: "Ollama (local model)",
   classifier_low_confidence: "Classifier (low confidence)",
   unresolved: "Unresolved",
 };
+
+// Name of the model provider that wrote a result, for "answered by" and "written by" labels.
+export function providerName(provider: string | null | undefined): string {
+  switch (provider) {
+    case "claude": return "Claude";
+    case "ollama": return "Ollama (local model)";
+    default: return "local rules";
+  }
+}

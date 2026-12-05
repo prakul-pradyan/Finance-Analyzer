@@ -434,6 +434,21 @@ tr.selected td { background: var(--brand-50); }
 .chat-input { display: flex; gap: var(--s2); margin-top: var(--s4); }
 .chat-input input { flex: 1; min-width: 0; }
 
+/* ---------- Column mapping, budgets, two-factor -------------------------- */
+.mapping { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-container); padding: var(--s3) var(--s5); }
+.mapping summary { cursor: pointer; font-weight: 600; color: var(--ink-soft); }
+.mapping-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s4); margin-top: var(--s4); }
+.budget-list { margin-top: var(--s3); }
+.budget-row { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.budget-row:last-child { border-bottom: none; }
+.budget-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 160px) auto; gap: var(--s3); align-items: end; margin-top: var(--s4); }
+.bar.budget-near > span { background: var(--warn); }
+.bar.budget-over > span { background: var(--danger); }
+.setup-key {
+  display: block; padding: var(--s3); background: var(--surface-muted); border: 1px solid var(--line);
+  border-radius: var(--r-control); word-break: break-all; font-size: 14px; user-select: all;
+}
+
 /* ---------- Motion preferences ------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
@@ -459,6 +474,7 @@ tr.selected td { background: var(--brand-50); }
   .source-list li { grid-template-columns: minmax(0, 1fr) 80px; }
   .source-list li .bar { grid-column: 1 / -1; order: 3; }
   .page-header, .page-head { flex-direction: column; align-items: flex-start; }
+  .budget-form { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 480px) {
