@@ -1,0 +1,19 @@
+# Pinned to the versions the test suite and evals were run against (Python 3.11).
+fastapi==0.135.3
+uvicorn==0.42.0
+python-multipart==0.0.22
+sqlalchemy==2.0.48
+psycopg2-binary==2.9.10   # only needed for DATABASE_URL=postgresql://...
+pyjwt==2.12.1
+pandas==3.0.2
+numpy==2.4.2
+scikit-learn==1.8.0
+xgboost==3.2.0
+statsmodels==0.14.6
+shap==0.51.0
+scipy==1.17.1
+joblib==1.5.3
+mlflow==3.18.0
+anthropic==2.17.0         # optional: only used when ANTHROPIC_API_KEY is set
+pytest==9.0.2
+httpx==0.28.1             # used by FastAPI's TestClient

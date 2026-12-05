@@ -1,81 +1,35 @@
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-env/
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-.venv
+.venv/
 venv/
-pip-log.txt
-pip-delete-this-directory.txt
+.pytest_cache/
 
-# Node.js
+# Node
 node_modules/
-.npm
-package-lock.json
-dist-ssr
-*.local
+frontend/dist/
 
-# SQLite Database
+# Runtime data: uploads, models, databases and MLflow runs never belong in git
+data/*
+!data/sample_transactions.csv
 *.db
-*.sqlite3
-finance_analyzer.db
+*.joblib
+mlruns/
 
-# Project Data
-data/uploads/
-data/large_transactions.csv
-data/large_transactions_balanced.csv
-data/data_small.csv
+# Secrets
+.env
+.env.*
+!.env.example
 
-# Logs & Temporary
-*.log
-api_test.txt
-cat_error.txt
-test_out.txt
-*.zip
-*.bak
-*.swp
+# OS / editor
 .DS_Store
 Thumbs.db
-
-# Environment
-.env
-.env.local
-.env.production
-.flaskenv
-
-# IDEs
 .vscode/
 .idea/
-*.sublime-project
-*.sublime-workspace
-node_modules
 
-# Build output
-dist/
-
-# Misc
-dealership_inventory_data.csv
-git_tracked_files.txt
-
-# Internal design docs and AI tooling
-guidelines/
-src/imports/*.pdf
-src/imports/
-
+# Project-specific (kept from v1)
+/dist/
+/package-lock.json
+/guidelines/
+/dealership_inventory_data.csv
+*.log

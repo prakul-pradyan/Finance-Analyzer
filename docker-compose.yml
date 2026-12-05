@@ -1,0 +1,44 @@
+# Full stack: PostgreSQL + API + web. Start with:  docker compose up --build
+# Then open http://localhost:8080
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: finance
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-locally}
+      POSTGRES_DB: finance
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finance"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://finance:${POSTGRES_PASSWORD:-change-me-locally}@db:5432/finance
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your environment}
+      ENVIRONMENT: production
+      COOKIE_SECURE: "false"          # set to true when served over HTTPS
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      FRONTEND_ORIGINS: http://localhost:8080
+      DATA_DIR: /app/data
+    volumes:
+      - apidata:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  apidata:
