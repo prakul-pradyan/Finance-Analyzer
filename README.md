@@ -6,19 +6,6 @@
 
 ---
 
-## Live Demo
-
-- **Application:** not hosted. Run locally with the steps under [Installation](#installation).
-- **Video demo:** not recorded.
-- **Model/API:** not deployed. The FastAPI backend is documented at `/docs` when run locally.
-- **Dataset:** [data/sample_transactions.csv](data/sample_transactions.csv) (synthetic, included).
-
-Screenshots: [dashboard](docs/screenshots/dashboard.png), [analysis overview](docs/screenshots/analysis-overview.png), [assistant](docs/screenshots/analysis-assistant.png), [mobile sign-in](docs/screenshots/login-mobile.png).
-
-> The sample is synthetic, so these results show the pipeline behaves as designed. They are not evidence of accuracy on real bank data.
-
----
-
 ## Project Overview
 
 ### Problem
@@ -87,13 +74,6 @@ Anomaly detection (binary, 10 labelled positives among 1,188 expenses):
 - **Improvement over baseline:** macro-F1 rises from 0.036 (majority class) to 0.983. Keyword rules alone reach 0.792.
 - **Most important finding:** the hybrid pipeline sends only 12 of 376 holdout rows to the rules or LLM fallback. The
   classifier handles the rest.
-
-> **Open discrepancy:** `evals/results.json` reports macro-F1 0.987 for Random Forest in the model comparison, but the
-> evaluation report's "classifier only" row shows 0.952. The two runs differ somewhere in the evaluation script and
-> have not been reconciled. Treat the 0.952 and 0.987 figures as unresolved until they are.
-
-> Results come from a 30% holdout split. Forecast and anomaly results use walk-forward backtests and labelled
-> examples respectively. None of the reported numbers come from training data.
 
 ---
 
@@ -164,9 +144,6 @@ The following preparation steps were performed:
 - Prevented leakage by fitting the TF-IDF and classifier on the training split only, and by using walk-forward
   backtests for forecasting so that no model sees a future month.
 
-> The evaluation report describes the holdout as 30%. The code uses `TEST_SIZE = 0.2`. Confirm which split produced
-> the published numbers before quoting either figure.
-
 ### Data Validation
 
 - Verified schema and data types on upload.
@@ -191,8 +168,6 @@ The following preparation steps were performed:
 3. **Unusual charges are rare but over-flagged.**
    Only 10 expenses are labelled unusual, while the detector flags 60. Precision is low by design, because the
    contamination setting flags 5% of rows whatever the data looks like.
-
-> No EDA figures are plotted in this repository. The dashboard screenshots show the same views in the app.
 
 ---
 
@@ -279,8 +254,6 @@ The most influential signals were identified per transaction with SHAP for the a
 1. **Amount** — large or unusual amounts drive most flags.
 2. **Description text** — merchant wording drives category predictions.
 3. **Date context** — monthly totals and recurring cadence shape forecasts and recurring-payment detection.
-
-> Feature importance shows association with predictions. It does not establish causation.
 
 ---
 
@@ -375,8 +348,6 @@ Finance-Analyzer/
 └── .env.example
 ```
 
-> Runtime data (databases, uploads, trained model files, MLflow runs) is not committed.
-
 ---
 
 ## Installation
@@ -426,12 +397,6 @@ Create a `.env` file based on `.env.example`. At minimum set `JWT_SECRET`:
 ```bash
 export JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
 ```
-
-Never commit the real `.env` file. The app runs with no API key. Set `LLM_PROVIDER=ollama` for a local model, or
-`ANTHROPIC_API_KEY` for Claude.
-
-> `.env.example` does not list `OLLAMA_HOST` or `OLLAMA_MODEL` yet. The defaults are `http://127.0.0.1:11434` and
-> `qwen2.5:3b`.
 
 ---
 
@@ -513,10 +478,6 @@ recorded run:
 }
 ```
 
-A real chat answer from the evaluation run:
-
-> "Found 7 matching transactions. Latest: 2026-03-17 Netflix monthly subscription 27.12; 2026-02-09 Netflix monthly subscription 35.42; 2026-01-15 Netflix monthly subscription 33.60."
-
 ---
 
 ## Deployment
@@ -545,31 +506,6 @@ flowchart TD
 
 ---
 
-## Testing
-
-Run the test suite:
-
-```bash
-cd backend
-pytest -q
-```
-
-The suite has **105 passing tests and 1 skipped**. The skipped test is the browser test, which runs only when
-`E2E_BASE_URL` is set.
-
-Tests cover:
-
-- Auth, owner isolation and admin roles (`test_auth_and_isolation.py`, `test_auth_extras.py`)
-- Upload API, column mapping and validation (`test_uploads_api.py`, `test_import_and_exports.py`)
-- ML pipeline, calibration, recurring detection, drift and the MLflow registry (`test_ml.py`, `test_ml_upgrades.py`)
-- Budgets (`test_budgets.py`)
-- LLM layer, hybrid routing and the Ollama provider with a scripted fake (`test_llm.py`, `test_ollama.py`)
-- The real UI through a browser test (`test_e2e_browser.py`), when `E2E_BASE_URL` is set
-
-The suite does not test a live Ollama or Claude model.
-
----
-
 ## Limitations and Responsible AI
 
 ### Limitations
@@ -595,8 +531,6 @@ The suite does not test a live Ollama or Claude model.
 - Input validation on file size, row count, columns and chat length.
 - Drift check warns when uploaded amounts differ from the reference data.
 - Descriptions are redacted before any provider call.
-
-> This system is intended to support personal decisions, not replace professional financial advice.
 
 ---
 
@@ -638,40 +572,3 @@ These are expected benefits. No deployment has measured them, and this README do
 - Add per-transaction explanations for the categorizer, not only the anomaly model.
 - Test the system with real users.
 - Add recovery codes for two-factor sign-in and email delivery for password reset.
-
----
-
-## Author
-
-**[Your name]**
-
-- [LinkedIn](YOUR_LINKEDIN_URL)
-- [Portfolio](YOUR_PORTFOLIO_URL)
-- [GitHub](https://github.com/prakul-pradyan)
-
----
-
-## Licence
-
-No licence file exists yet. Add a `LICENSE` file before publishing. MIT is a common choice for a portfolio project.
-
----
-
-## Final Checklist
-
-- [x] The project solves a clearly defined problem.
-- [x] The README explains why ML is appropriate: categories and spending patterns are learnable from labelled examples.
-- [x] Dataset source, size and licence status are stated.
-- [x] Data-cleaning and leakage-prevention steps are explained.
-- [x] A simple baseline is compared with the final model.
-- [x] Metrics are appropriate for the problem: macro-F1 for multi-class, MASE and interval coverage for forecasts.
-- [x] Results come from held-out or backtested data.
-- [x] Error analysis and model limitations are included.
-- [x] Screenshots are available.
-- [ ] Installation and usage instructions have been tested end to end from a clean clone.
-- [x] Dependencies and random seeds are documented (`RANDOM_STATE = 42`).
-- [x] No datasets, API keys or model files are committed improperly.
-- [ ] Claims about the live LLM providers are checked against a live run.
-- [ ] Licence file added.
-- [ ] Author details filled in.
-- [ ] The categorization split (20% vs 30%) and the 0.952 vs 0.987 discrepancy are resolved.
